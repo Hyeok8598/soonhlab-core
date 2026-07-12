@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTO Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.soonhlab.core.mapper.ProjectsMapper">
+    <select id="selectList001">
+        WITH RECURSIVE SCREEN_TREE AS (
+        SELECT SCREEN_ID
+             , PARENT_SCREEN_ID
+             , SCREEN_NAME
+             , SCREEN_TYPE
+             , DISPLAY_ORDER
+             , ROUTE_PATH
+             , 1 AS SCREEN_LEVEL
+             , LPAD(DISPLAY_ORDER::TEXT, 3, '0') AS SORT_PATH
+          FROM CORE.BIZ_SCREEN
+         WHERE 1=1
+           AND PARENT_SCREEN_ID IS NULL
+           AND USE_YN = 'Y'
+
+        UNION ALL
+
+        SELECT CHILD.SCREEN_ID
+             , CHILD.PARENT_SCREEN_ID
+             , CHILD.SCREEN_NAME
+             , CHILD.SCREEN_TYPE
+             , CHILD.DISPLAY_ORDER
+             , CHILD.ROUTE_PATH
+             , PARENT.SCREEN_LEVEL + 1 AS SCREEN_LEVEL
+             , PARENT.SORT_PATH || '.' || LPAD(CHILD.DISPLAY_ORDER::TEXT, 3, '0') AS SORT_PATH
+          FROM CORE.BIZ_SCREEN CHILD
+         INNER JOIN SCREEN_TREE PARENT
+            ON CHILD.PARENT_SCREEN_ID = PARENT.SCREEN_ID
+         WHERE 1=1
+           AND CHILD.USE_YN = 'Y'
+        )
+        SELECT SCREEN_ID        AS "screenId"
+             , PARENT_SCREEN_ID AS "parentScreenId"
+             , SCREEN_NAME      AS "screenName"
+             , SCREEN_TYPE      AS "screenType"
+             , DISPLAY_ORDER    AS "displayOrder"
+             , ROUTE_PATH       AS "routePath"
+             , SCREEN_LEVEL     AS "screenLevel"
+             , SORT_PATH        AS "sortPath"
+          FROM SCREEN_TREE
+         ORDER BY SORT_PATH
+    </select>
+</mapper>
